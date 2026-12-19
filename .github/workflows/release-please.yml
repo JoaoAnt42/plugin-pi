@@ -57,7 +57,7 @@ jobs:
           VERSION="$(gh api \
             "repos/${GITHUB_REPOSITORY}/contents/.release-please-manifest.json" \
             -H 'Accept: application/vnd.github.raw' \
-            | python3 -c 'import json, sys; print(json.load(sys.stdin)[.])')"
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["."])')"
           if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}" >/dev/null 2>&1; then
             exit 0
           fi
@@ -75,6 +75,10 @@ jobs:
         with:
           target-branch: main
 
+      # `pr` is a JSON object carrying the release PR's title and body. Passed
+      # through the environment it is data, not shell syntax: interpolated into
+      # the script instead, the quotes in `chore(release): X.Y.Z` end the shell
+      # string and the parentheses fail the step after the PR was updated.
       - name: Report
         env:
           RELEASE_CREATED: ${{ steps.release.outputs.release_created }}

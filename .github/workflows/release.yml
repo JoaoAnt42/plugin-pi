@@ -21,18 +21,22 @@ on:
   workflow_call:
     inputs:
       tag:
-        description: "Tag to release (e.g. v0.6.0)"
+        description: "Tag to release (e.g. v0.1.0)"
         required: true
         type: string
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to release (e.g. v0.6.0)"
+        description: "Tag to release (e.g. v0.1.0)"
         required: true
         type: string
 
 permissions:
   contents: read
+
+env:
+  # `inputs` covers both entry points, so checkout and publishing agree.
+  RELEASE_TAG: ${{ inputs.tag }}
 
 jobs:
   release:
@@ -46,37 +50,42 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${{ inputs.tag }}" >/dev/null 2>&1; then
-            echo "ref=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "ref=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           else
             echo "ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-            echo "::notice::${{ inputs.tag }} does not exist yet; releasing ${GITHUB_SHA} and tagging it there."
+            echo "::notice::${RELEASE_TAG} does not exist yet; releasing ${GITHUB_SHA} and tagging it there."
           fi
 
       - uses: actions/checkout@v4
-        with: {ref: ${{ steps.ref.outputs.ref }}, persist-credentials: false}
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
-        with: bun-version: latest
+        with:
+          bun-version: latest
+      - run: cd pi-integration && bun test ../tests
 
       - name: Validate version matches tag
         run: |
           set -euo pipefail
-          TAG_VERSION="${{ inputs.tag || steps.ref.outputs.tag_name || '0.1.0' }}"
+          TAG_VERSION="${RELEASE_TAG#v}"
           PACKAGE_VERSION="$(node -p "require('./pi-integration/package.json').version")"
           MANIFEST_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("aoe-plugin.toml","rb"))["version"])')"
           echo "tag:             $TAG_VERSION"
           echo "pi-integration:  $PACKAGE_VERSION"
           echo "aoe-plugin.toml: $MANIFEST_VERSION"
           if [ "$PACKAGE_VERSION" != "$TAG_VERSION" ] || [ "$MANIFEST_VERSION" != "$TAG_VERSION" ]; then
-            echo "::error::Tag $TAG_VERSION disagrees with pi-integration/package.json ($PACKAGE_VERSION) or aoe-plugin.toml ($MANIFEST_VERSION)."
+            echo "::error::Tag $RELEASE_TAG disagrees with pi-integration/package.json ($PACKAGE_VERSION) or aoe-plugin.toml ($MANIFEST_VERSION)."
+            echo "Tags come from merging the release-please PR, which bumps both fields first."
             exit 1
           fi
 
       - name: Build source archive
         run: |
           set -euo pipefail
-          NAME="plugin-pi-${TAG_VERSION}"
+          NAME="plugin-pi-${RELEASE_TAG}"
           git archive --format=tar.gz --prefix="${NAME}/" -o "${NAME}.tar.gz" HEAD
           sha256sum "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256"
           cat "${NAME}.tar.gz.sha256"
@@ -85,10 +94,10 @@ jobs:
         run: |
           set -euo pipefail
           # The release PR wrote this version's section into CHANGELOG.md.
-          awk -v v="${TAG_VERSION#v}" '
+          awk -v v="${RELEASE_TAG#v}" '
             index($0, "## ") == 1 {
               if (found) exit
-              found = (index($0, "## [") v "]") == 1) || ($0 == "## " v)
+              found = (index($0, "## [" v "]") == 1) || ($0 == "## " v)
               next
             }
             found
@@ -103,14 +112,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          NAME="plugin-pi-${TAG_VERSION}"
-          if gh release view "${TAG_VERSION}" >/dev/null 2>&1; then
-            gh release upload "${TAG_VERSION}" \
+          NAME="plugin-pi-${RELEASE_TAG}"
+          # release-please already created this release; only a hand-cut tag from
+          # the dispatch fallback still needs one.
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" \
               "${NAME}.tar.gz" "${NAME}.tar.gz.sha256" --clobber
           else
-            gh release create "${TAG_VERSION}" \
+            # The tag does not exist, so this creates it on the commit that was
+            # checked out and validated rather than wherever main points later.
+            gh release create "${RELEASE_TAG}" \
               --target "$(git rev-parse HEAD)" \
-              --title "${TAG_VERSION}" \
+              --title "${RELEASE_TAG}" \
               --notes-file release-notes.md \
               "${NAME}.tar.gz" "${NAME}.tar.gz.sha256"
           fi
