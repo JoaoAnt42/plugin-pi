@@ -1,0 +1,70 @@
+id = "agent-of-empires.pi"
+name = "Pi Companion Integration"
+version = "0.1.0"
+api_version = 57
+aoe_version = ">=1.11.0, <2.0.0"
+description = "Pi-native status and prompt replies for Agent of Empires."
+capabilities = ["session.integration"]
+
+[[agent_integrations]]
+tool = "pi"
+command = "pi"
+provider_versions = ["^1.0.0"]
+replies = true
+
+[agent_integrations.launch]
+oneshot_flag = "-p"
+
+[agent_integrations.extension]
+config_dir = ".pi/agent"
+config_dir_env_var = "PI_CODING_AGENT_DIR"
+
+[[agent_integrations.extension.files]]
+source = "pi-integration/index.ts"
+target = "extensions/agent-of-empires-pi.ts"
+
+[agent_integrations.detection]
+# A fresh report decides status whenever the companion extension has published one.
+# These pane rules read the screen whenever that report is missing or stale — while
+# the extension is missing, disabled, or running on a Pi version outside the
+# declared ranges — until a report describes the session.
+mode = "native_or_pane"
+
+# Live loader frames and interrupt hints in plain pi and derivatives aliased to pi.
+[[agent_integrations.detection.pane]]
+status = "running"
+contains = "Working… ⟦esc⟧"
+
+[[agent_integrations.detection.pane]]
+status = "running"
+contains = "Processing… ⟦esc⟧"
+
+[[agent_integrations.detection.pane]]
+status = "running"
+contains = "esc working"
+
+[[agent_integrations.detection.pane]]
+status = "running"
+regex = '(?i)retrying\\s+\\(\\d+/\\d+\\)\\s+in\\s+\\d+'
+
+# A parked prompt at rest.
+[[agent_integrations.detection.pane]]
+status = "waiting"
+regex = '(?m)^\\s*pi>\\s*$'
+
+[[agent_integrations.detection.pane]]
+status = "waiting"
+regex = '(?m)^\\s*>\\s\\S.{0,96}$'
+
+# Prompt panels end in a key-hinted footer.
+[[agent_integrations.detection.pane]]
+status = "waiting"
+contains = "current prompt to answer"
+
+[[agent_integrations.detection.pane]]
+status = "waiting"
+contains = "enter select · n note"
+
+[[agent_integrations.detection.pane]]
+status = "waiting"
+contains = "space toggle · enter "
