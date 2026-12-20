@@ -452,7 +452,7 @@ export default function (pi: any): void {
     activity = ctx.isIdle() ? "idle" : "running";
     status = activity;
     try {
-      const { VERSION } = await import("@oh-my-pi/pi-coding-agent");
+      const { VERSION } = await import("@earendil-works/pi-coding-agent");
       providerVersion = String(VERSION);
     } catch { return; }
     // Version-gated replies: only publish prompts when this runtime's Pi version
