@@ -4,6 +4,14 @@ All notable changes to Pi Companion Integration will be documented in this file.
 
 The format follows [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.2.1](https://github.com/agent-of-empires/plugin-pi/compare/v0.2.0...v0.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **pi:** use documented Pi package import and lower api_version floor ([044cefc](https://github.com/agent-of-empires/plugin-pi/commit/044cefc7fe5e1e446ec0da21d5461923df8d1907))
+* **pi:** use documented Pi package import and lower api_version floor ([4e40474](https://github.com/agent-of-empires/plugin-pi/commit/4e404748c1e0e9972d3e47eaa54322491af3353c))
+
 ## [0.2.0](https://github.com/agent-of-empires/plugin-pi/compare/v0.1.0...v0.2.0) (2026-12-19)
 
 
