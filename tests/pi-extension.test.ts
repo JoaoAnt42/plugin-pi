@@ -12,7 +12,7 @@ import piIntegration, {
   validateReply,
 } from "../pi-integration/index.ts";
 
-mock.module("@oh-my-pi/pi-coding-agent", () => ({ VERSION: "1.10.0" }));
+mock.module("@earendil-works/pi-coding-agent", () => ({ VERSION: "1.10.0" }));
 
 const questions = [{ id: "q1", question: "Choose", options: [{ label: "one" }, { label: "two" }] }];
 const snapshot = {
